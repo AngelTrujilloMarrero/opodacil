@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ExamSimulator from './ExamSimulator.jsx'
 import questionsData from './questions.json'
 import './App.css'
 
@@ -57,6 +58,7 @@ function App() {
     return Math.min(Math.max(index, 0), Math.max(questions.length - 1, 0))
   })
   const [answers, setAnswers] = useState(() => saved?.answers ?? {})
+  const [showExam, setShowExam] = useState(false)
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ current, answers, mode, order }))
@@ -135,6 +137,10 @@ function App() {
     localStorage.removeItem(STORAGE_KEY)
   }
 
+  if (showExam) {
+    return <ExamSimulator questions={questions} onExit={() => setShowExam(false)} />
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -171,6 +177,9 @@ function App() {
               Mezclar de nuevo
             </button>
           )}
+          <button type="button" className="exam-btn" onClick={() => setShowExam(true)}>
+            Simulacro · 50 preguntas / 90 min
+          </button>
         </div>
 
         <div className="stats" aria-label="Estadísticas del test">

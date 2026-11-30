@@ -427,6 +427,91 @@
   color: var(--muted);
 }
 
+.exam-btn,
+.exam-finish-btn {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.exam-btn {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 2px solid var(--primary);
+}
+
+.exam-btn:hover {
+  background: #c7e9e3;
+}
+
+.exam-timer {
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-timer.urgent {
+  color: var(--wrong);
+}
+
+.exam-warning {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--wrong);
+}
+
+.exam-finish-btn {
+  background: var(--primary);
+  color: #fff;
+}
+
+.exam-finish-btn:hover {
+  background: var(--primary-dark);
+}
+
+.review-title {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+.review-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-inline-start: 4px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 0.95rem;
+}
+
+.review-item.correct {
+  border-inline-start-color: var(--correct);
+  background: var(--correct-soft);
+}
+
+.review-item.wrong {
+  border-inline-start-color: var(--wrong);
+  background: var(--wrong-soft);
+}
+
+.results-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 @media (max-width: 640px) {
   .app {
     padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
@@ -450,8 +535,13 @@
     flex: 1;
   }
 
-  .shuffle-btn {
+  .shuffle-btn,
+  .exam-btn {
     width: 100%;
+  }
+
+  .results-actions {
+    grid-template-columns: 1fr;
   }
 
   .jump-control {
