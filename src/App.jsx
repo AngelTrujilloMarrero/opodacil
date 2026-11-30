@@ -146,8 +146,9 @@ function App() {
   }
 
   function closeExam() {
+    clearExam()
+    setHasSavedExam(false)
     setShowExam(false)
-    setHasSavedExam(hasUnfinishedExam())
   }
 
   if (showExam) {

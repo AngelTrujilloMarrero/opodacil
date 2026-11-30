@@ -130,7 +130,7 @@ export default function ExamSimulator({ questions, onExit }) {
   }
 
   function handleExit() {
-    if (!isFinished && !window.confirm('¿Salir del simulacro? Podrás retomarlo después.')) return
+    if (!isFinished && !window.confirm('¿Salir del simulacro? Se borrará el progreso.')) return
     onExit()
   }
 
