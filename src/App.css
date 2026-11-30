@@ -505,6 +505,72 @@
   background: var(--wrong-soft);
 }
 
+.review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.review-question {
+  margin: 4px 0 8px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.review-options {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.review-option.correct-answer {
+  border-color: var(--correct);
+}
+
+.review-option.chosen-answer:not(.correct-answer) {
+  border-color: var(--wrong);
+}
+
+.review-option.correct-answer .option-letter {
+  background: var(--correct);
+  color: #fff;
+}
+
+.review-option.chosen-answer:not(.correct-answer) .option-letter {
+  background: var(--wrong);
+  color: #fff;
+}
+
+.review-option-label {
+  margin-inline-start: auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .results-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

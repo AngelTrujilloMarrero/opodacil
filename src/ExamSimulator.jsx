@@ -169,15 +169,37 @@ export default function ExamSimulator({ questions, onExit }) {
               const isCorrect = chosen === item.answer
               return (
                 <li key={item.id} className={`review-item ${isCorrect ? 'correct' : 'wrong'}`}>
-                  <strong>{`Pregunta ${index + 1} · original ${item.id}`}</strong>
-                  <span>
-                    {chosen
-                      ? `Tu respuesta: ${chosen}. `
-                      : 'Sin responder. '}
-                    {isCorrect
-                      ? 'Correcta.'
-                      : `Correcta: ${item.answer}. ${item.options[item.answer]}`}
-                  </span>
+                  <strong className="review-heading">
+                    {`Pregunta ${index + 1} · original ${item.id}`}
+                    <span className="review-status">
+                      {isCorrect ? 'Acertada' : chosen ? 'Fallada' : 'Sin responder'}
+                    </span>
+                  </strong>
+                  <p className="review-question">{item.question}</p>
+                  <ul className="review-options">
+                    {LETTERS.map((letter) => {
+                      const isAnswer = letter === item.answer
+                      const isChosen = letter === chosen
+                      const classes = ['review-option']
+                      if (isAnswer) classes.push('correct-answer')
+                      if (isChosen) classes.push('chosen-answer')
+                      return (
+                        <li key={letter} className={classes.join(' ')}>
+                          <span className="option-letter" aria-hidden="true">{letter}</span>
+                          <span className="option-text">{item.options[letter] || ''}</span>
+                          {(isAnswer || isChosen) && (
+                            <span className="review-option-label">
+                              {isAnswer && isChosen
+                                ? 'Tu respuesta · Correcta'
+                                : isAnswer
+                                  ? 'Correcta'
+                                  : 'Tu respuesta'}
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </li>
               )
             })}
