@@ -5,6 +5,25 @@ import './App.css'
 const STORAGE_KEY = 'opodacil-quiz-v1'
 const LETTERS = ['A', 'B', 'C', 'D']
 
+function shuffle(ids) {
+  const array = [...ids]
+  for (let i = array.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[array[i], array[j]] = [array[j], array[i]]
+  }
+  return array
+}
+
+function normalizeOrder(mode, savedOrder, allIds) {
+  if (mode !== 'random') return allIds
+  const validSaved = Array.isArray(savedOrder)
+    ? savedOrder.filter((id, index) => allIds.includes(id) && savedOrder.indexOf(id) === index)
+    : []
+  if (validSaved.length === allIds.length) return validSaved
+  const missing = allIds.filter((id) => !validSaved.includes(id))
+  return shuffle([...validSaved, ...missing])
+}
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -14,6 +33,8 @@ function loadSavedState() {
     return {
       current: Number.isInteger(parsed.current) ? parsed.current : 0,
       answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
+      mode: parsed.mode === 'random' ? 'random' : 'sequential',
+      order: Array.isArray(parsed.order) ? parsed.order : null,
     }
   } catch {
     return null
@@ -22,20 +43,34 @@ function loadSavedState() {
 
 function App() {
   const questions = questionsData
+  const allIds = useMemo(() => questions.map((q) => q.id), [questions])
+  const questionById = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions])
   const saved = useMemo(() => loadSavedState(), [])
+
+  const [mode, setMode] = useState(() => (saved?.mode === 'random' ? 'random' : 'sequential'))
+  const [order, setOrder] = useState(() => {
+    const initialMode = saved?.mode === 'random' ? 'random' : 'sequential'
+    return normalizeOrder(initialMode, saved?.order, allIds)
+  })
   const [current, setCurrent] = useState(() => {
     const index = saved?.current ?? 0
-    return Math.min(Math.max(index, 0), questions.length - 1)
+    return Math.min(Math.max(index, 0), Math.max(questions.length - 1, 0))
   })
   const [answers, setAnswers] = useState(() => saved?.answers ?? {})
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ current, answers }))
-  }, [current, answers])
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ current, answers, mode, order }))
+  }, [current, answers, mode, order])
 
-  const total = questions.length
-  const question = questions[current]
-  const selected = answers[question.id]
+  const orderedQuestions = useMemo(
+    () => order.map((id) => questionById.get(id)).filter(Boolean),
+    [order, questionById],
+  )
+
+  const total = orderedQuestions.length
+  const safeCurrent = Math.min(current, Math.max(total - 1, 0))
+  const question = orderedQuestions[safeCurrent]
+  const selected = question ? answers[question.id] : undefined
   const isAnswered = typeof selected === 'string'
   const isCorrect = isAnswered && selected === question.answer
 
@@ -52,7 +87,7 @@ function App() {
   const progress = total > 0 ? Math.round((answeredCount / total) * 100) : 0
 
   function handleSelect(letter) {
-    if (answers[question.id]) return
+    if (!question || answers[question.id]) return
     setAnswers((prev) => ({ ...prev, [question.id]: letter }))
   }
 
@@ -64,10 +99,30 @@ function App() {
     setCurrent((index) => Math.max(index - 1, 0))
   }
 
+  function handleModeChange(nextMode) {
+    if (nextMode === mode) return
+    const currentId = orderedQuestions[safeCurrent]?.id
+    const nextOrder = nextMode === 'random' ? shuffle(allIds) : allIds
+    const nextIndex = currentId ? nextOrder.indexOf(currentId) : 0
+    setMode(nextMode)
+    setOrder(nextOrder)
+    setCurrent(nextIndex >= 0 ? nextIndex : 0)
+  }
+
+  function handleShuffle() {
+    const currentId = orderedQuestions[safeCurrent]?.id
+    const nextOrder = shuffle(allIds)
+    const nextIndex = currentId ? nextOrder.indexOf(currentId) : 0
+    setOrder(nextOrder)
+    setCurrent(nextIndex >= 0 ? nextIndex : 0)
+  }
+
   function handleReset() {
     if (!window.confirm('¿Quieres reiniciar el test? Se borrarán tus respuestas.')) return
     setAnswers({})
     setCurrent(0)
+    setMode('sequential')
+    setOrder(allIds)
     localStorage.removeItem(STORAGE_KEY)
   }
 
@@ -79,6 +134,35 @@ function App() {
         <p className="subtitle">
           Repertorio definitivo · {total} preguntas. Selecciona una respuesta para ver si es correcta.
         </p>
+
+        <div className="mode-controls" aria-label="Modo de orden de preguntas">
+          <span className="mode-label">Orden:</span>
+          <div className="mode-toggle" role="radiogroup" aria-label="Orden de preguntas">
+            <button
+              type="button"
+              className={`mode-btn ${mode === 'sequential' ? 'active' : ''}`}
+              role="radio"
+              aria-checked={mode === 'sequential'}
+              onClick={() => handleModeChange('sequential')}
+            >
+              En orden
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${mode === 'random' ? 'active' : ''}`}
+              role="radio"
+              aria-checked={mode === 'random'}
+              onClick={() => handleModeChange('random')}
+            >
+              Aleatorio
+            </button>
+          </div>
+          {mode === 'random' && (
+            <button type="button" className="shuffle-btn" onClick={handleShuffle}>
+              Mezclar de nuevo
+            </button>
+          )}
+        </div>
 
         <div className="stats" aria-label="Estadísticas del test">
           <div className="stat">
@@ -181,7 +265,7 @@ function App() {
           <button type="button" className="reset-btn" onClick={handleReset}>
             Reiniciar test
           </button>
-          <span className="jump">Pregunta {question.id} · {answeredCount} respondidas</span>
+          <span className="jump">Pregunta original {question.id} · {answeredCount} respondidas</span>
         </div>
       </main>
     </div>

@@ -35,6 +35,60 @@
   font-size: 0.98rem;
 }
 
+.mode-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mode-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mode-toggle {
+  display: inline-flex;
+  background: #e8f0ee;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.mode-btn,
+.shuffle-btn {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-btn {
+  color: var(--muted);
+}
+
+.mode-btn.active {
+  background: var(--surface);
+  color: var(--primary-dark);
+  box-shadow: 0 1px 3px rgba(24, 49, 45, 0.08);
+}
+
+.shuffle-btn {
+  background: transparent;
+  color: var(--primary-dark);
+  border: 2px solid var(--border);
+}
+
+.shuffle-btn:hover {
+  background: var(--surface-alt);
+  border-color: #bfcfca;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -304,6 +358,22 @@
   .card {
     padding: 16px;
     border-radius: 16px;
+  }
+
+  .mode-controls {
+    align-items: stretch;
+  }
+
+  .mode-toggle {
+    width: 100%;
+  }
+
+  .mode-btn {
+    flex: 1;
+  }
+
+  .shuffle-btn {
+    width: 100%;
   }
 
   .stats {
