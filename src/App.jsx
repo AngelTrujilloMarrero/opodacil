@@ -193,11 +193,36 @@ function App() {
 
       <main className="card">
         <div className="question-meta">
-          <span className="badge">Pregunta {current + 1} de {total}</span>
+          <span className="badge">Pregunta {safeCurrent + 1} de {total}</span>
           {isAnswered && (
             <span className={`badge ${isCorrect ? '' : 'badge-muted'}`}>
               {isCorrect ? 'Acertada' : 'Fallada'}
             </span>
+          )}
+          {mode === 'sequential' && (
+            <div className="jump-control">
+              <label htmlFor="question-jump">Ir a pregunta</label>
+              <select
+                id="question-jump"
+                name="question"
+                className="question-select"
+                value={safeCurrent}
+                onChange={(event) => setCurrent(Number(event.target.value))}
+              >
+                {orderedQuestions.map((item, index) => {
+                  const status = answers[item.id]
+                    ? answers[item.id] === item.answer
+                      ? ' · Acertada'
+                      : ' · Fallada'
+                    : ''
+                  return (
+                    <option key={item.id} value={index}>
+                      {`Pregunta ${index + 1}${status}`}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
           )}
         </div>
 
