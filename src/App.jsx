@@ -84,6 +84,11 @@ function App() {
     [questions, answers],
   )
 
+  const wrongQuestions = useMemo(
+    () => questions.filter((q) => answers[q.id] && answers[q.id] !== q.answer),
+    [questions, answers],
+  )
+
   const progress = total > 0 ? Math.round((answeredCount / total) * 100) : 0
 
   function handleSelect(letter) {
@@ -97,6 +102,10 @@ function App() {
 
   function goPrev() {
     setCurrent((index) => Math.max(index - 1, 0))
+  }
+
+  function goToQuestion(index) {
+    setCurrent(Math.min(Math.max(index, 0), Math.max(total - 1, 0)))
   }
 
   function handleModeChange(nextMode) {
@@ -174,10 +183,35 @@ function App() {
             <span className="stat-value">{correctCount}</span>
           </div>
           <div className="stat">
+            <span className="stat-label">Fallos</span>
+            <span className="stat-value">{wrongQuestions.length}</span>
+          </div>
+          <div className="stat">
             <span className="stat-label">Progreso</span>
             <span className="stat-value">{progress}%</span>
           </div>
         </div>
+
+        {wrongQuestions.length > 0 && (
+          <div className="missed-questions" aria-label="Preguntas falladas">
+            <span className="missed-label">Fallos:</span>
+            <div className="missed-list">
+              {wrongQuestions.map((item) => {
+                const index = order.indexOf(item.id)
+                return (
+                  <button
+                    type="button"
+                    className="missed-chip"
+                    key={item.id}
+                    onClick={() => goToQuestion(index)}
+                  >
+                    {`Pregunta ${index + 1}`}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         <div
           className="progress"
@@ -207,7 +241,7 @@ function App() {
                 name="question"
                 className="question-select"
                 value={safeCurrent}
-                onChange={(event) => setCurrent(Number(event.target.value))}
+                onChange={(event) => goToQuestion(Number(event.target.value))}
               >
                 {orderedQuestions.map((item, index) => {
                   const status = answers[item.id]
