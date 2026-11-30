@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ExamSimulator from './ExamSimulator.jsx'
+import { clearExam, hasUnfinishedExam } from './examStorage.js'
 import questionsData from './questions.json'
 import './App.css'
 
@@ -59,6 +60,7 @@ function App() {
   })
   const [answers, setAnswers] = useState(() => saved?.answers ?? {})
   const [showExam, setShowExam] = useState(false)
+  const [hasSavedExam, setHasSavedExam] = useState(() => hasUnfinishedExam())
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ current, answers, mode, order }))
@@ -137,8 +139,19 @@ function App() {
     localStorage.removeItem(STORAGE_KEY)
   }
 
+  function openExam(resume) {
+    if (!resume) clearExam()
+    setHasSavedExam(false)
+    setShowExam(true)
+  }
+
+  function closeExam() {
+    setShowExam(false)
+    setHasSavedExam(hasUnfinishedExam())
+  }
+
   if (showExam) {
-    return <ExamSimulator questions={questions} onExit={() => setShowExam(false)} />
+    return <ExamSimulator questions={questions} onExit={closeExam} />
   }
 
   return (
@@ -177,9 +190,14 @@ function App() {
               Mezclar de nuevo
             </button>
           )}
-          <button type="button" className="exam-btn" onClick={() => setShowExam(true)}>
+          <button type="button" className="exam-btn" onClick={() => openExam(false)}>
             Simulacro · 50 preguntas / 90 min
           </button>
+          {hasSavedExam && (
+            <button type="button" className="shuffle-btn" onClick={() => openExam(true)}>
+              Continuar simulacro
+            </button>
+          )}
         </div>
 
         <div className="stats" aria-label="Estadísticas del test">

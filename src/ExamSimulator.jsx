@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DURATION_SECONDS, QUESTION_COUNT, STORAGE_KEY } from './examStorage.js'
 
-const STORAGE_KEY = 'opodacil-exam-v1'
-const QUESTION_COUNT = 50
-const DURATION_SECONDS = 90 * 60
 const LETTERS = ['A', 'B', 'C', 'D']
 
 function shuffle(ids) {
