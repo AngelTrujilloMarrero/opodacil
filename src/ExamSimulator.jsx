@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DURATION_SECONDS, QUESTION_COUNT, STORAGE_KEY } from './examStorage.js'
 
 const LETTERS = ['A', 'B', 'C', 'D']
+const SCORE_FORMAT = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 function shuffle(ids) {
   const array = [...ids]
@@ -186,7 +190,9 @@ export default function ExamSimulator({ questions, onExit }) {
             </div>
             <div className="stat">
               <span className="stat-label">Nota</span>
-              <span className="stat-value">{Math.round((correctCount / order.length) * 10)}/10</span>
+              <span className="stat-value">
+                {SCORE_FORMAT.format((correctCount / order.length) * 10)}/10
+              </span>
             </div>
           </div>
         </header>
