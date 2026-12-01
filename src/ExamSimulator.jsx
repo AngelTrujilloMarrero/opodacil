@@ -66,9 +66,11 @@ export default function ExamSimulator({ questions, onExit }) {
   )
   const [manualFinish, setManualFinish] = useState(() => (saved ? saved.finished : false))
   const [now, setNow] = useState(() => Date.now())
+  const [showUnansweredDialog, setShowUnansweredDialog] = useState(false)
 
   const examHeadingRef = useRef(null)
   const resultsHeadingRef = useRef(null)
+  const dialogRef = useRef(null)
 
   const examQuestions = useMemo(
     () => order.map((id) => questionById.get(id)).filter(Boolean),
@@ -86,7 +88,15 @@ export default function ExamSimulator({ questions, onExit }) {
     () => order.filter((id) => answers[id] === questionById.get(id)?.answer).length,
     [order, answers, questionById],
   )
-  const unansweredCount = order.length - answeredCount
+  const unanswered = useMemo(
+    () =>
+      order.reduce((list, id, index) => {
+        if (typeof answers[id] !== 'string') list.push({ id, index })
+        return list
+      }, []),
+    [order, answers],
+  )
+  const unansweredCount = unanswered.length
   const wrongCount = answeredCount - correctCount
   const progress = order.length > 0 ? Math.round((answeredCount / order.length) * 100) : 0
 
@@ -108,6 +118,13 @@ export default function ExamSimulator({ questions, onExit }) {
     heading?.focus()
   }, [isFinished])
 
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (showUnansweredDialog && !dialog.open) dialog.showModal()
+    if (!showUnansweredDialog && dialog.open) dialog.close()
+  }, [showUnansweredDialog])
+
   function handleSelect(letter) {
     if (!question || isFinished) return
     setAnswers((prev) => ({ ...prev, [question.id]: letter }))
@@ -115,6 +132,14 @@ export default function ExamSimulator({ questions, onExit }) {
 
   function goToQuestion(index) {
     setCurrent(Math.min(Math.max(index, 0), order.length - 1))
+  }
+
+  function handleFinish() {
+    if (unansweredCount > 0) {
+      setShowUnansweredDialog(true)
+      return
+    }
+    setManualFinish(true)
   }
 
   function handleRestart() {
@@ -141,6 +166,11 @@ export default function ExamSimulator({ questions, onExit }) {
           <p className="eyebrow">Servicio Canario de la Salud</p>
           <h1 tabIndex={-1} ref={resultsHeadingRef}>Resultado del simulacro</h1>
           <p className="subtitle">Has acertado {correctCount} de {order.length} preguntas.</p>
+          {unansweredCount > 0 && (
+            <p className="exam-warning" role="status">
+              No respondiste {unansweredCount} {unansweredCount === 1 ? 'pregunta' : 'preguntas'}.
+            </p>
+          )}
           <div className="stats" aria-label="Resultado del examen">
             <div className="stat">
               <span className="stat-label">Aciertos</span>
@@ -324,11 +354,59 @@ export default function ExamSimulator({ questions, onExit }) {
           <button type="button" className="reset-btn" onClick={handleExit}>
             Salir del simulacro
           </button>
-          <button type="button" className="exam-finish-btn" onClick={() => setManualFinish(true)}>
+          <button type="button" className="exam-finish-btn" onClick={handleFinish}>
             Finalizar examen
           </button>
         </div>
       </main>
+
+      <dialog
+        className="confirm-dialog"
+        ref={dialogRef}
+        aria-labelledby="unanswered-title"
+        onClose={() => setShowUnansweredDialog(false)}
+      >
+        <h1 id="unanswered-title">Preguntas sin responder</h1>
+        <p>
+          Tienes {unansweredCount} {unansweredCount === 1 ? 'pregunta' : 'preguntas'} sin responder.
+          Puedes ir a ellas antes de finalizar:
+        </p>
+        <div className="unanswered-list">
+          {unanswered.map(({ id, index }) => (
+            <button
+              type="button"
+              className="missed-chip"
+              key={id}
+              onClick={() => {
+                setShowUnansweredDialog(false)
+                goToQuestion(index)
+              }}
+            >
+              {`Pregunta ${index + 1}`}
+            </button>
+          ))}
+        </div>
+        <div className="dialog-actions">
+          <button
+            type="button"
+            className="nav-btn secondary"
+            autoFocus
+            onClick={() => setShowUnansweredDialog(false)}
+          >
+            Seguir respondiendo
+          </button>
+          <button
+            type="button"
+            className="nav-btn"
+            onClick={() => {
+              setShowUnansweredDialog(false)
+              setManualFinish(true)
+            }}
+          >
+            Finalizar de todos modos
+          </button>
+        </div>
+      </dialog>
     </div>
   )
 }

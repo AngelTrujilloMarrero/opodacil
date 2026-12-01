@@ -578,6 +578,56 @@
   margin-top: 16px;
 }
 
+.confirm-dialog {
+  width: min(100% - 32px, 480px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.confirm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(24, 49, 45, 0.45);
+}
+
+.confirm-dialog h1 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+}
+
+.confirm-dialog p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.unanswered-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+}
+
+.unanswered-list .missed-chip {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 @media (max-width: 640px) {
   .app {
     padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
