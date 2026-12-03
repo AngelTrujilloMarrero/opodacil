@@ -720,3 +720,43 @@
     padding: 24px;
   }
 }
+
+/* Casillas de verificación (duda / orden de resultados) */
+.doubt-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.doubt-toggle input[type="checkbox"] {
+  accent-color: var(--primary);
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  aspect-ratio: 1;
+  margin: 0;
+  cursor: pointer;
+}
+
+.results-order-toggle {
+  margin: 4px 0 12px;
+}
+
+.review-doubt {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+/* Visible solo para lectores de pantalla */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

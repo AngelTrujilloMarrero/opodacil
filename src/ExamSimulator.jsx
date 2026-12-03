@@ -20,6 +20,7 @@ function newExam(allIds) {
   return {
     order: shuffle(allIds).slice(0, QUESTION_COUNT),
     answers: {},
+    doubts: {},
     current: 0,
     deadline: Date.now() + DURATION_SECONDS * 1000,
     finished: false,
@@ -39,6 +40,7 @@ function loadExam(allIds) {
     return {
       order,
       answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
+      doubts: parsed.doubts && typeof parsed.doubts === 'object' ? parsed.doubts : {},
       current: Number.isInteger(parsed.current)
         ? Math.min(Math.max(parsed.current, 0), order.length - 1)
         : 0,
@@ -64,6 +66,7 @@ export default function ExamSimulator({ questions, onExit }) {
 
   const [order, setOrder] = useState(() => (saved ? saved.order : newExam(allIds).order))
   const [answers, setAnswers] = useState(() => (saved ? saved.answers : {}))
+  const [doubts, setDoubts] = useState(() => (saved ? saved.doubts : {}))
   const [current, setCurrent] = useState(() => (saved ? saved.current : 0))
   const [deadline, setDeadline] = useState(() =>
     saved ? saved.deadline : Date.now() + DURATION_SECONDS * 1000,
@@ -71,6 +74,7 @@ export default function ExamSimulator({ questions, onExit }) {
   const [manualFinish, setManualFinish] = useState(() => (saved ? saved.finished : false))
   const [now, setNow] = useState(() => Date.now())
   const [showUnansweredDialog, setShowUnansweredDialog] = useState(false)
+  const [doubtsFirst, setDoubtsFirst] = useState(true)
 
   const examHeadingRef = useRef(null)
   const resultsHeadingRef = useRef(null)
@@ -82,6 +86,7 @@ export default function ExamSimulator({ questions, onExit }) {
   )
   const question = examQuestions[current]
   const selected = question ? answers[question.id] : undefined
+  const isDoubt = question ? Boolean(doubts[question.id]) : false
   const remaining = Math.max(0, Math.ceil((deadline - now) / 1000))
   const isFinished = manualFinish || remaining === 0
   const answeredCount = useMemo(
@@ -103,13 +108,34 @@ export default function ExamSimulator({ questions, onExit }) {
   const unansweredCount = unanswered.length
   const wrongCount = answeredCount - correctCount
   const progress = order.length > 0 ? Math.round((answeredCount / order.length) * 100) : 0
+  const doubtCount = useMemo(
+    () => order.filter((id) => Boolean(doubts[id])).length,
+    [order, doubts],
+  )
+
+  // Entradas de revisión con su número original; orden estable (dudas/falladas primero).
+  const reviewEntries = useMemo(() => {
+    const entries = examQuestions.map((item, index) => {
+      const chosen = answers[item.id]
+      const isCorrect = chosen === item.answer
+      const isDoubt = Boolean(doubts[item.id])
+      return { item, index, chosen, isCorrect, isDoubt }
+    })
+    if (!doubtsFirst) return entries
+    const rank = (entry) => (entry.isDoubt || !entry.isCorrect ? 0 : 1)
+    return [...entries].sort((a, b) => rank(a) - rank(b) || a.index - b.index)
+  }, [examQuestions, answers, doubts, doubtsFirst])
+  const flaggedCount = useMemo(
+    () => reviewEntries.filter((entry) => entry.isDoubt || !entry.isCorrect).length,
+    [reviewEntries],
+  )
 
   useEffect(() => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ order, answers, current, deadline, finished: isFinished }),
+      JSON.stringify({ order, answers, doubts, current, deadline, finished: isFinished }),
     )
-  }, [order, answers, current, deadline, isFinished])
+  }, [order, answers, doubts, current, deadline, isFinished])
 
   useEffect(() => {
     if (isFinished) return undefined
@@ -134,6 +160,16 @@ export default function ExamSimulator({ questions, onExit }) {
     setAnswers((prev) => ({ ...prev, [question.id]: letter }))
   }
 
+  function handleToggleDoubt() {
+    if (!question || isFinished) return
+    setDoubts((prev) => {
+      const next = { ...prev }
+      if (next[question.id]) delete next[question.id]
+      else next[question.id] = true
+      return next
+    })
+  }
+
   function goToQuestion(index) {
     setCurrent(Math.min(Math.max(index, 0), order.length - 1))
   }
@@ -152,6 +188,7 @@ export default function ExamSimulator({ questions, onExit }) {
     const next = newExam(allIds)
     setOrder(next.order)
     setAnswers(next.answers)
+    setDoubts(next.doubts)
     setCurrent(next.current)
     setDeadline(next.deadline)
     setManualFinish(false)
@@ -199,14 +236,26 @@ export default function ExamSimulator({ questions, onExit }) {
 
         <main className="card">
           <h2 className="review-title">Revisión de respuestas</h2>
+          <label className="doubt-toggle results-order-toggle">
+            <input
+              type="checkbox"
+              checked={doubtsFirst}
+              onChange={(event) => setDoubtsFirst(event.target.checked)}
+            />
+            <span>Mostrar primero las dudas y falladas</span>
+          </label>
+          <p className="visually-hidden" role="status">
+            {doubtsFirst
+              ? `Orden: dudas y falladas primero, ${flaggedCount} preguntas arriba`
+              : `Orden original del examen, ${order.length} preguntas`}
+          </p>
           <ol className="review-list">
-            {examQuestions.map((item, index) => {
-              const chosen = answers[item.id]
-              const isCorrect = chosen === item.answer
+            {reviewEntries.map(({ item, index, chosen, isCorrect, isDoubt }) => {
               return (
                 <li key={item.id} className={`review-item ${isCorrect ? 'correct' : 'wrong'}`}>
                   <strong className="review-heading">
                     {`Pregunta ${index + 1} · original ${item.id}`}
+                    {isDoubt && <span className="review-status review-doubt">Duda</span>}
                     <span className="review-status">
                       {isCorrect ? 'Acertada' : chosen ? 'Fallada' : 'Sin responder'}
                     </span>
@@ -281,6 +330,10 @@ export default function ExamSimulator({ questions, onExit }) {
             <span className="stat-label">Progreso</span>
             <span className="stat-value">{progress}%</span>
           </div>
+          <div className="stat">
+            <span className="stat-label">Dudas</span>
+            <span className="stat-value">{doubtCount}</span>
+          </div>
         </div>
         {remaining <= 300 && (
           <p className="exam-warning" role="status">¡Quedan menos de 5 minutos!</p>
@@ -301,6 +354,10 @@ export default function ExamSimulator({ questions, onExit }) {
         <div className="question-meta">
           <span className="badge">Pregunta {current + 1} de {order.length}</span>
           {selected && <span className="badge badge-muted">Respondida</span>}
+          <label className="doubt-toggle">
+            <input type="checkbox" checked={isDoubt} onChange={handleToggleDoubt} />
+            <span>Duda</span>
+          </label>
           <div className="jump-control">
             <label htmlFor="exam-question-jump">Ir a pregunta</label>
             <select
@@ -312,7 +369,7 @@ export default function ExamSimulator({ questions, onExit }) {
             >
               {examQuestions.map((item, index) => (
                 <option key={item.id} value={index}>
-                  {`Pregunta ${index + 1}${answers[item.id] ? ' · Respondida' : ''}`}
+                  {`Pregunta ${index + 1}${answers[item.id] ? ' · Respondida' : ''}${doubts[item.id] ? ' · Duda' : ''}`}
                 </option>
               ))}
             </select>
